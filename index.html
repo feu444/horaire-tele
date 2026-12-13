@@ -58,6 +58,10 @@ h1{text-align:center;color:#ff4081;font-size:1.1em;margin:8px 0 2px;text-transfo
 /* le titre d'une émission famille/anim/film ressort en vert */
 .title.tfam{color:#7ce6a0}
 .title.tfilm{color:#e3b8ff}
+/* films d'animation des Super Écran = BLEU */
+.title.tblue{color:#5ec8ff;font-weight:700}
+.show.blu{box-shadow:inset 3px 0 0 #5ec8ff88}
+.res-row .title.tblue{color:#5ec8ff}
 .show.fam{box-shadow:inset 3px 0 0 #66e37766}
 .show.fil{box-shadow:inset 3px 0 0 #bb86fc77}
 .res-row .title.tfam{color:#7ce6a0}
@@ -84,7 +88,7 @@ footer{text-align:center;color:#555;font-size:.68em;margin:14px 0 30px;line-heig
 @media (max-width:520px){.cd{min-width:92px}}
 </style></head><body>
 <h1>📺 Horaire par chaîne <span style="text-transform:none;font-size:.7em;color:#bbb">+ catégories</span></h1>
-<div class="sub">Horaire <b>maintenant → 5 h du matin</b> · 18 chaînes · <b>émissions terminées enlevées</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · <b>dimanche 13 décembre 2026</b> · à jour le 13 déc, 07 h 30 (Québec)</div>
+<div class="sub">Horaire <b>maintenant → 5 h du matin</b> · 18 chaînes · <b>émissions terminées enlevées</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · 🎬 films d'animation des Super Écran en <span style="color:#5ec8ff">bleu</span> · <b>dimanche 13 décembre 2026</b> · à jour le 13 déc, 07 h 30 (Québec)</div>
 <div id="clock"></div>
 <div id="nowbar">🕐 <b id="nowbarTxt">…</b></div>
 
@@ -232,11 +236,12 @@ function renderResults(){
     const dk=new Date(s.start).toDateString();
     if(dk!==lastDay){ lastDay=dk; html+='<div class="daysep">'+esc(dayLabel(s.start))+'</div>'; }
     const isF = isFam(s.tags), isFl = isFilm(s.tags);
-    html+='<div class="res-row'+(isFl?' fil':(isF?' fam':''))+'" data-st="'+s.start+'" data-en="'+s.end+'" data-ch="'+ch.id+'">'
+    const isB = isBlueFilm(ch,s.tags,s.title);
+    html+='<div class="res-row'+(isB?' blu':(isFl?' fil':(isF?' fam':'')))+'" data-st="'+s.start+'" data-en="'+s.end+'" data-ch="'+ch.id+'">'
       +'<span class="ch">'+esc(ch.name)+'</span>'
       +'<span class="time">'+fmtClock(s.start)+' → '+fmtClock(s.end)+'</span>'
       +'<span class="dur">'+fmtDurExact(s.end-s.start)+'</span>'
-      +'<span class="title'+(isFl?' tfilm':(isF?' tfam':''))+'">'+tagBadges(s.tags)+esc(s.title)+'</span>'
+      +'<span class="title'+(isB?' tblue':(isFl?' tfilm':(isF?' tfam':'')))+'">'+tagBadges(s.tags)+esc(s.title)+'</span>'
       +'<span class="cd"></span></div>';
   });
   resultsEl.innerHTML=html;
@@ -295,6 +300,14 @@ function isFam(tags){
   return tags.indexOf("film")!==-1 || tags.indexOf("animation")!==-1 || tags.indexOf("enfants")!==-1;
 }
 function isFilm(tags){ return tags.indexOf("film")!==-1; }
+const ANIMFILMS=["bob l'éponge le film","moon le panda","il pleut des hamburgers","tom et jerry au pays des neiges"];
+function isAnimFilm(tags,title){
+  if(tags.indexOf("film")===-1) return false;
+  if(tags.indexOf("animation")!==-1) return true;
+  const t=norm(title||"");
+  return ANIMFILMS.some(a=>t.indexOf(norm(a))!==-1);
+}
+function isBlueFilm(ch,tags,title){ return /super\s*écran/i.test(ch.name) && isAnimFilm(tags,title); }
 function tagBadges(tags){
   let h="";
   tags.forEach(t=>{
@@ -332,11 +345,12 @@ function renderRows(ch){
     if(dk!==lastDay){lastDay=dk;html+='<div class="daysep">'+esc(dayLabel(s.start))+'</div>';}
     const isNow = s.start<=now&&now<s.end;
     const isF = isFam(s.tags), isFl = isFilm(s.tags);
-    html+='<div class="show'+(isNow?' active':'')+(isFl?' fil':(isF?' fam':''))+'" data-st="'+s.start+'" data-en="'+s.end+'">'
+    const isB = isBlueFilm(ch,s.tags,s.title);
+    html+='<div class="show'+(isNow?' active':'')+(isB?' blu':(isFl?' fil':(isF?' fam':'')))+'" data-st="'+s.start+'" data-en="'+s.end+'">'
       +'<span class="badge">'+(isNow?'<span class="nowtag">▶ EN COURS</span>':'')+'</span>'
       +'<span class="time">'+fmtClock(s.start)+' → '+fmtClock(s.end)+'</span>'
       +'<span class="dur">'+fmtDurExact(s.end-s.start)+'</span>'
-      +'<span class="title'+(isFl?' tfilm':(isF?' tfam':''))+'">'+tagBadges(s.tags)+esc(s.title)+'</span>'
+      +'<span class="title'+(isB?' tblue':(isFl?' tfilm':(isF?' tfam':'')))+'">'+tagBadges(s.tags)+esc(s.title)+'</span>'
       +'<span class="cd"></span></div>';
   });
   wrap.innerHTML=html;
