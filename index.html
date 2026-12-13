@@ -139,7 +139,7 @@ function fmtDurExact(ms){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 // ---- Fenêtre : vendredi 11 sept, 5 h -> 23 h ----
-const WIN_END=new Date(2026,11,13,5,0,0,0).getTime();
+const WIN_END=new Date(2026,11,14,5,0,0,0).getTime();
 function inWindow(s){
   const now=Date.now();
   // les données couvrent déjà la fenêtre 5 h -> 23 h vendredi (chevauchement).
