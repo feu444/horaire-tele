@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horaire 5 h → 23 h · 18 chaînes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#0d0d1a;color:#e8e8e8;padding:10px;-webkit-text-size-adjust:100%}
+h1{text-align:center;color:#ff4081;font-size:1.1em;margin:8px 0 2px;text-transform:uppercase;letter-spacing:2px}
+.sub{text-align:center;color:#ffc107;font-size:.8em;margin-bottom:8px}
+#clock{text-align:center;font-size:.92em;color:#bbb;margin-bottom:8px}
+#nowbar{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#2a1a3e,#1a2a4e);border:1px solid #ff408155;border-radius:12px;padding:8px 12px;margin:4px 0 10px;text-align:center;font-size:.8em}
+#nowbar b{color:#ffd54f}
+
+/* catégories */
+.cats{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+.cat{background:#1a1a2e;border:1px solid #ffffff1a;color:#ccc;border-radius:16px;padding:6px 12px;font-size:.78em;font-family:inherit;cursor:pointer;user-select:none;transition:.2s;display:flex;align-items:center;gap:5px}
+.cat:hover{border-color:#66e377;color:#b7f5c2}
+.cat.on{background:#66e37722;border-color:#66e377;color:#fff;font-weight:700;box-shadow:0 0 0 1px #66e37755 inset}
+.cat .cn{opacity:.65;font-weight:400;font-size:.85em}
+
+/* recherche */
+.searchbox{position:sticky;top:0;z-index:18;background:#0d0d1a;padding:6px 0 10px}
+.searchwrap{position:relative;max-width:560px;margin:0 auto}
+#search{width:100%;padding:10px 40px 10px 38px;border-radius:22px;border:1px solid #ffffff22;background:#1a1a2e;color:#e0e0e0;font-size:.9em;font-family:inherit}
+#search:focus{outline:none;border-color:#ff4081aa;box-shadow:0 0 0 2px #ff408122}
+#search::placeholder{color:#777}
+.searchwrap .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#777;font-size:.95em;pointer-events:none}
+#clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#888;font-size:1.05em;cursor:pointer;padding:4px 8px;display:none}
+.nbchans{text-align:center;color:#777;font-size:.74em;margin:2px 0 6px}
+
+/* onglets chaînes */
+.tabs{position:sticky;top:0;z-index:15;background:#0d0d1a;padding:4px 0 10px;}
+.tabs-inner{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:6px}
+.tab{flex:0 0 auto;background:#1a1a2e;border:1px solid #ffffff1a;color:#bbb;border-radius:18px;padding:7px 13px;font-size:.78em;font-family:inherit;cursor:pointer;white-space:nowrap;user-select:none;transition:.2s}
+.tab:hover{border-color:#ff408188;color:#ff80ab}
+.tab.on{background:#ff40812a;border-color:#ff4081;color:#fff;font-weight:700;box-shadow:0 0 0 1px #ff408155 inset}
+.tab .cn{opacity:.6;font-weight:400;margin-left:5px;font-size:.85em}
+
+.pane{display:none}.pane.active{display:block}
+.channel-title{font-size:1.02em;font-weight:700;color:#ff4081;margin:4px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.channel-title .nb{color:#aaa;font-weight:400;font-size:.72em}
+.channel-title .stat{margin-left:auto;font-size:.72em;color:#ffd54f}
+.show{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;margin-bottom:3px;flex-wrap:wrap}
+.show.past{opacity:.35}.show.active{background:linear-gradient(135deg,#2a1a3e,#1a2a4e);border:1px solid #ff408188;border-left:3px solid #ff4081}
+.show.active .title{color:#ffd54f}.show.active .time{color:#ff4081}
+.nowtag{display:inline-block;background:#ff4081;color:#fff;font-size:.62em;font-weight:800;padding:2px 7px;border-radius:8px;margin-right:6px;text-transform:uppercase;letter-spacing:.5px;box-shadow:0 0 8px #ff408166}
+.time{font-weight:700;color:#bb86fc;min-width:86px;flex:0 0 auto;font-size:.88em}
+.dur{font-size:.72em;color:#9e9e9e;flex:0 0 auto;min-width:62px;white-space:nowrap}
+.title{flex:1 1 auto;min-width:140px;font-size:.88em;line-height:1.3}
+.cd{flex:0 0 auto;font-size:.76em;color:#ffd54f;font-weight:600;white-space:nowrap;min-width:128px;text-align:right}
+.cd.soon{color:#ff80ab}.cd.done{color:#888}
+.badge{font-size:.66em;padding:2px 7px;border-radius:12px;font-weight:700;white-space:nowrap}
+.badge.on{background:#ff40812a;color:#ff80ab}.badge.next{background:#bb86fc2a;color:#ce93d8}.badge.end{background:#ffffff14;color:#888}
+.tbadge{display:inline-block;font-size:.62em;padding:1px 6px;border-radius:10px;margin-right:4px}
+/* Films / Animation / Enfants = FAMILLE : tout en VERT */
+.tbadge.a,.tbadge.e{background:#1f9d4b33;color:#66e377;border:1px solid #66e37755}
+.tbadge.f{background:#bb86fc2e;color:#d8a6ff;border:1px solid #ce93d877}
+.tbadge.s{background:#ff408122;color:#ff80ab}
+/* le titre d'une émission famille/anim/film ressort en vert */
+.title.tfam{color:#7ce6a0}
+.title.tfilm{color:#e3b8ff}
+.show.fam{box-shadow:inset 3px 0 0 #66e37766}
+.show.fil{box-shadow:inset 3px 0 0 #bb86fc77}
+.res-row .title.tfam{color:#7ce6a0}
+.res-row .title.tfilm{color:#e3b8ff}
+.title.tfilm{color:#e3b8ff}
+.daysep{font-size:.7em;color:#ffc107;text-transform:uppercase;margin:8px 0 4px;letter-spacing:1px}
+.empty{text-align:center;color:#777;font-size:.82em;padding:20px}
+/* résultats de recherche (titre) */
+#results{display:none;background:#16162a;border:1px solid #ffc10733;border-radius:12px;padding:10px 12px;margin:4px 0 12px}
+#results.show{display:block}
+#results .rtitle{font-size:.88em;color:#ffc107;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+#results .rtitle .en{font-weight:400;opacity:.7}
+.res-row{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:8px;margin-bottom:3px;flex-wrap:wrap}
+.res-row.past{opacity:.4}.res-row.active{background:linear-gradient(135deg,#2a1a3e,#1a2a4e);border:1px solid #ff408188}
+.res-row .ch{color:#ff80ab;font-weight:700;min-width:120px;flex:0 0 auto;font-size:.78em;white-space:nowrap}
+.res-row .time{color:#bb86fc;font-weight:700;min-width:86px;flex:0 0 auto;font-size:.8em;white-space:nowrap}
+.res-row .dur{font-size:.68em;color:#9e9e9e;flex:0 0 auto;min-width:58px;white-space:nowrap}
+.res-row .title{flex:1 1 auto;min-width:130px;font-size:.85em}
+.res-row .cd{flex:0 0 auto;font-size:.75em;color:#ffd54f;font-weight:600;white-space:nowrap;text-align:right;min-width:118px}
+.res-row .cd.soon{color:#ff80ab}.res-row .cd.done{color:#888}
+.res-empty{text-align:center;color:#888;font-size:.82em;padding:12px}
+@media (max-width:520px){.res-row .ch{min-width:88px}.res-row .cd{min-width:90px}}
+footer{text-align:center;color:#555;font-size:.68em;margin:14px 0 30px;line-height:1.6}
+@media (max-width:520px){.cd{min-width:92px}}
+</style></head><body>
+<h1>📺 Horaire par chaîne <span style="text-transform:none;font-size:.7em;color:#bbb">+ catégories</span></h1>
+<div class="sub">Horaire <b>5 h → 23 h</b> · 18 chaînes · <b>émissions terminées enlevées</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · <b>samedi 12 décembre 2026 · 18 chaînes · émissions terminées enlevées · à jour le 12 déc, 21 h (Québec)</b> · à jour le 11 sept, 6 h (Québec)</div>
+<div id="clock"></div>
+<div id="nowbar">🕐 <b id="nowbarTxt">…</b></div>
+
+<div class="searchbox"><div class="searchwrap">
+<span class="ico">🔍</span>
+<input id="search" type="search" autocomplete="off" placeholder="Rechercher une chaîne (ex. TVA, Noovo, Canal, Sports, RDS…)">
+<button id="clear" title="Effacer">✕</button>
+</div></div>
+<div class="nbchans" id="nbchans"></div>
+<div id="results"></div>
+<div class="cats" id="cats"></div>
+<div class="tabs"><div class="tabs-inner" id="tabs"></div></div>
+<div id="panes"></div>
+
+<footer>Choisis une CATÉGORIE (tous/films/animation/enfants/séries/sports), puis un ONGLET de chaîne.
+Le décompte restant se met à jour chaque seconde. Badges : <span class="tbadge f">🎬 film</span><span class="tbadge a">🧸 anim</span><span class="tbadge e">👦 enfants</span><span class="tbadge s">⚽ sport</span></footer>
+
+<script>
+"use strict";
+const DAYS=[new Date(2026,11,12),new Date(2026,11,13)];
+const channels=[{"id":0,"name":"Super Écran 1","shows":[[0,"23:10","Rob Peace","03:30",1,["film"]],[1,"03:30","Les linceuls","05:30",1,["film"]],[1,"05:30","Mystères des harmonies hantées : le trésor englouti","07:00",1,["film"]],[1,"07:00","Bob Marley: One Love (v.f.)","08:50",1,["film"]],[1,"08:50","Au pays des fées","10:50",1,["film"]],[1,"10:50","Meilleur homme","13:05",1,["film"]],[1,"13:05","Amour et magie 2","15:15",1,["film"]],[1,"15:15","Un meurtre mystérieux à Noël","16:40",1,["film"]],[1,"16:40","Lettre au père Noël: Une satanée erreur","18:30",1,["film"]],[1,"18:30","La recette d'un Noël inoubliable","20:00",1,["film"]],[1,"20:00","Accused: The Karen Read Story (v.f.)","23:59",1,["film"]]]},{"id":1,"name":"Super Écran 2","shows":[[0,"21:50","Prédateur: Killer of Killers","01:00",1,["film"]],[1,"01:00","Joseph Bau, artiste de guerre","03:10",1,["film"]],[1,"03:10","Meilleur homme","05:25",1,["film"]],[1,"05:25","La dernière chevauchée","07:00",1,["film"]],[1,"07:00","Sept voiles","08:50",1,["film"]],[1,"08:50","Longing (v.f.)","10:45",1,["film"]],[1,"10:45","Barcelone, pour toujours","12:10",1,["film"]],[1,"12:10","Charlie l'ultrachien","13:45",1,["film"]],[1,"13:45","Indestructible","15:15",1,["film"]],[1,"15:15","Les inconnus: Chapitre 3","16:50",1,["film"]],[1,"16:50","Au revoir Pluton","18:30",1,["film"]],[1,"18:30","Bob l'éponge le film: À la recherche de Bob","20:00",1,["film"]],[1,"20:00","O'Dessa","23:59",1,["film"]]]},{"id":2,"name":"Super Écran 3","shows":[[0,"23:00","Generation Kill","01:25",1,["film"]],[1,"01:25","Express : Une pour tous et tous pour une","01:40",1,["film"]],[1,"01:40","Express : Quand l'appétit va, tout va","02:00",1,["film"]],[1,"02:00","Retrouvailles","03:55",1,["film"]],[1,"03:55","Les filles désir","05:30",1,["film"]],[1,"05:30","Le classique de Noël","07:00",1,["film"]],[1,"07:00","Le train","08:45",1,["film"]],[1,"08:45","Moon le panda","10:25",1,["film"]],[1,"10:25","Une tribu nommée amour","12:00",1,["film"]],[1,"12:00","Snowbound for the Holidays (v.f.)","13:25",1,["film"]],[1,"13:25","Simplement Savvy","14:50",1,["film"]],[1,"14:50","Ceux qui comptent","16:30",1,["film"]],[1,"16:30","Gladiateur II","19:00",1,["film"]],[1,"19:00","Perdus en mer","21:00",1,["film"]],[1,"21:00","Dossier 137","23:59",1,["film"]]]},{"id":3,"name":"Super Écran 4","shows":[[0,"22:00","La chambre d'à côté","23:50",0,["film"]],[0,"23:50","Marche ou crève","01:40",1,["film"]],[1,"01:40","L'effroyable","03:15",1,["film"]],[1,"03:15","Hounds of War (v.f.)","04:50",1,["film"]],[1,"04:50","La reine du ring","07:00",1,["film"]],[1,"07:00","Eleanor la Grande","08:40",1,["film"]],[1,"08:40","The Penguin Lessons (s.-t.f.)","10:35",1,["film"]],[1,"10:35","Un Noël royal canin","12:05",1,["film"]],[1,"12:05","Famille à louer","13:55",1,["film"]],[1,"13:55","Absolution","15:50",1,["film"]],[1,"15:50","Superman","18:15",1,["film"]],[1,"18:15","The Advent Calendar (s.-t.f.)","18:30",1,["film"]],[1,"18:30","La dernière danseuse de cabaret","18:35",1,["film"]],[1,"18:35","Nelly Knows Mysteries: All Manners of Murder (v.f.)","20:00",1,["film"]],[1,"20:00","Yellowjackets (v.f.)","21:00",1,["film"]],[1,"21:00","L'âge doré","23:59",1,["film"]]]},{"id":4,"name":"TVA (Montréal)","shows":[[0,"00:11","TVA nouvelles","00:41",0,["series"]],[0,"00:41","Ô violente nuit","02:54",0,["series"]],[0,"02:54","Infopublicités","03:54",0,["series"]],[0,"03:54","TVA nouvelles","05:00",0,["series"]],[0,"05:00","Infopublicités","05:30",0,["series"]],[0,"05:30","La victoire de l'amour","06:00",0,["series"]],[0,"06:00","Dragons: Retrouvailles","06:30",0,["series"]],[0,"06:30","Salut bonjour week-end","12:45",0,["series"]],[0,"12:45","Les aventures de Tom & Jerry","13:00",0,["series"]],[0,"13:00","La victoire de l'amour","13:30",0,["series"]],[0,"13:30","Les gags","14:00",0,["series"]],[0,"14:00","Les aventures de Tom & Jerry","14:15",0,["series"]],[0,"14:15","L'aventure de Noël de Beethoven","16:11",0,["series"]],[0,"16:11","Chiens polaires","18:00",0,["series"]],[0,"18:00","TVA nouvelles","19:00",0,["series"]],[0,"19:00","Chanteurs masqués","20:30",0,["series"]],[0,"20:30","MasterChef Québec","23:59",0,["series"]]]},{"id":5,"name":"Noovo (Montréal)","shows":[[0,"21:20","Pirates des Caraïbes: Le coffre du mort","03:00",1,["series"]],[1,"03:00","Bonne nuit","06:00",1,["series"]],[1,"06:00","Infopublicité","06:30",1,["series"]],[1,"06:30","Il est écrit","07:00",1,["series"]],[1,"07:00","L'heure de la bonne nouvelle","07:30",1,["series"]],[1,"07:30","Les débatteurs de Noovo","08:00",1,["series"]],[1,"08:00","L'heure du gui a sonné","10:00",1,["series"]],[1,"10:00","RPM","11:00",1,["series"]],[1,"11:00","RPM+","12:00",1,["series"]],[1,"12:00","Infopublicité","13:00",1,["series"]],[1,"13:00","Le patchwork de Noël","14:30",1,["series"]],[1,"14:30","Un Noël magique à New York","16:00",1,["series"]],[1,"16:00","Sherlock Holmes","18:30",1,["series"]],[1,"18:30","Sherlock Holmes: Le jeu des ombres","21:05",1,["series"]],[1,"21:05","Piège de cristal","23:59",1,["series"]]]},{"id":6,"name":"ICI Radio-Canada Télé (Montréal)","shows":[[0,"22:00","Le téléjournal avec Claudine Bourbonnais","22:27",0,["series"]],[0,"22:27","Sports express","22:30",0,["series"]],[0,"22:30","Doc humanité","00:00",1,["series"]],[1,"00:00","L'affaire de la mutinerie du Caine","02:05",1,["series"]],[1,"02:05","Vivre","03:47",1,["series"]],[1,"03:47","Hors d'ondes","06:00",1,["series"]],[1,"06:00","La Brigade","06:24",1,["series"]],[1,"06:24","Bernard","06:28",1,["series"]],[1,"06:28","Nicolas Noël: le Cristal du Temps - Chanson","06:37",1,["series"]],[1,"06:37","Pip et Posy","06:44",1,["series"]],[1,"06:44","Tut Tut Cory bolides","07:00",1,["series"]],[1,"07:00","Toupie et binou - courts","07:03",1,["series"]],[1,"07:03","Zoé Fusée","07:25",1,["series"]],[1,"07:25","Les plus grands secrets de Nicolas Noël","07:42",1,["series"]],[1,"07:42","Léon","07:43",1,["series"]],[1,"07:43","Spike: Au pays du père Noël","07:44",1,["series"]],[1,"07:44","Paf le chien","08:00",1,["series"]],[1,"08:00","Les africanimaux d'Arthur L'aventurier","08:22",1,["series"]],[1,"08:22","Garfield originals","08:24",1,["series"]],[1,"08:24","Les lance-pierres d'Angry Birds","08:29",1,["series"]],[1,"08:29","Monde jurassique: le camp du crétacé","08:53",1,["series"]],[1,"08:53","Combo","08:57",1,["series"]],[1,"08:57","Les cochons d'angry birds","08:58",1,["series"]],[1,"08:58","Spike: Au pays du père Noël","09:00",1,["series"]],[1,"09:00","Curium","09:23",1,["series"]],[1,"09:23","Les lance-pierres d'Angry Birds","09:24",1,["series"]],[1,"09:24","Bernard","09:29",1,["series"]],[1,"09:29","Les joyeux patenteux","09:59",1,["series"]],[1,"09:59","Le jour du Seigneur","11:00",1,["series"]],[1,"11:00","Les coulisses du pouvoir","12:00",1,["series"]],[1,"12:00","Le téléjournal midi","12:30",1,["series"]],[1,"12:30","La semaine verte","13:30",1,["series"]],[1,"13:30","L'épicerie","17:00",1,["series"]],[1,"17:00","Pendant que la Terre tourne","18:00",1,["series"]],[1,"18:00","Le téléjournal avec Claudine Bourbonnais","18:30",1,["series"]],[1,"18:30","Découverte","19:30",1,["series"]],[1,"19:30","Qu'est-ce qui se passe quand...?","20:00",1,["series"]],[1,"20:00","La descente aux affaires de Fred Pellerin","23:59",1,["series"]]]},{"id":7,"name":"Cinépop","shows":[[0,"23:05","La double vie de Mahowny","00:50",1,["film"]],[1,"00:50","Identités","02:25",1,["film"]],[1,"02:25","Cosmopolis","04:15",1,["film"]],[1,"04:15","Sans elle","06:00",1,["film"]],[1,"06:00","Coup de foudre sur la piste du trésor","07:30",1,["film"]],[1,"07:30","Noël à l'anglaise","09:00",1,["film"]],[1,"09:00","L'homme de ma vie et moi","10:35",1,["film"]],[1,"10:35","Au coeur de l'océan","12:40",1,["film"]],[1,"12:40","Speed Racer","14:55",1,["film"]],[1,"14:55","L'inventeur de jeux","16:50",1,["film"]],[1,"16:50","Émoji le film","20:00",1,["film"]],[1,"20:00","Une nuit au musée","23:59",1,["film"]]]},{"id":8,"name":"Canal D","shows":[[0,"22:00","Mayday","00:00",1,["series"]],[1,"00:00","Cauchemar sur l'autoroute","04:00",1,["series"]],[1,"04:00","Mayday","09:00",1,["series"]],[1,"09:00","La guerre des enchères","14:00",1,["series"]],[1,"14:00","Cauchemar sur l'autoroute","19:00",1,["series"]],[1,"19:00","Douanes sous haute surveillance","23:59",1,["series"]]]},{"id":9,"name":"Canal Vie","shows":[[0,"22:00","SOS dermato","00:00",1,["series"]],[1,"00:00","Vendre ou rénover au Québec","04:00",1,["series"]],[1,"04:00","Une année chez les Groulx","09:00",1,["series"]],[1,"09:00","Vendre ou rénover au Québec","14:00",1,["series"]],[1,"14:00","SOS dermato","19:00",1,["series"]],[1,"19:00","Dre Boutons","23:59",1,["series"]]]},{"id":10,"name":"CASA","shows":[[0,"22:00","À 100 jours d'un rêve","00:00",1,["series"]],[1,"00:00","Construire l'impossible","03:00",1,["series"]],[1,"03:00","Inscription$ millionnaire$: L.A.","06:00",1,["series"]],[1,"06:00","Construire l'impossible","09:00",1,["series"]],[1,"09:00","Flips extrêmes","11:00",1,["series"]],[1,"11:00","Maison de campagne revampée","12:00",1,["series"]],[1,"12:00","Des maisons qui déménagent!","14:00",1,["series"]],[1,"14:00","SOS maisons sinistrées","15:00",1,["series"]],[1,"15:00","Fêter avec Marthe","15:30",1,["series"]],[1,"15:30","Notre première maison Québec","16:00",1,["series"]],[1,"16:00","Les voyeurs du soir","17:00",1,["series"]],[1,"17:00","Bâtir avec les Baeumler","18:00",1,["series"]],[1,"18:00","Mission resort","20:00",1,["series"]],[1,"20:00","Grandes maisons à petits prix","23:59",1,["series"]]]},{"id":11,"name":"MAX","shows":[[0,"22:00","La fête des Pères","02:30",1,["series"]],[1,"02:30","Killing Eve: La série","03:30",1,["series"]],[1,"03:30","Coureurs de bois","04:00",1,["series"]],[1,"04:00","Aventures Express.TV","04:30",1,["series"]],[1,"04:30","Coureurs de bois","05:00",1,["series"]],[1,"05:00","Fiancée à un polygame","07:00",1,["series"]],[1,"07:00","La fille de mon patron","09:00",1,["series"]],[1,"09:00","Killing Eve: La série","13:00",1,["series"]],[1,"13:00","Hudson et Rex","14:00",1,["series"]],[1,"14:00","FBI: Duo très spécial","16:00",1,["series"]],[1,"16:00","La femme au rouge à lèvres carmin","20:00",1,["series"]],[1,"20:00","Invictus","23:59",1,["series"]]]},{"id":12,"name":"Télé-Québec","shows":[[0,"23:12","Grosse fatigue","02:49",1,["series"]],[1,"02:49","James Bond 007 contre docteur No","04:51",1,["series"]],[1,"04:51","Bluey","05:00",1,["series"]],[1,"05:00","La Pat'Patrouille","05:23",1,["series"]],[1,"05:23","Patamuse","05:26",1,["series"]],[1,"05:26","Tulipop","05:33",1,["series"]],[1,"05:33","L'univers des Coucou","05:34",1,["series"]],[1,"05:34","Les trois Bricochons","05:45",1,["series"]],[1,"05:45","Simon","05:50",1,["series"]],[1,"05:50","Sam le pompier","06:00",1,["series"]],[1,"06:00","Les puffinuuks","06:06",1,["series"]],[1,"06:06","Moley","06:17",1,["series"]],[1,"06:17","Les aventures du petit pingouin","06:23",1,["series"]],[1,"06:23","Sealook: drôles de phoques","06:25",1,["series"]],[1,"06:25","Grizzy et les lemmings","06:32",1,["series"]],[1,"06:32","La famille Weasy","06:39",1,["series"]],[1,"06:39","Bébé Lemmings","06:52",1,["series"]],[1,"06:52","Bluey","06:59",1,["series"]],[1,"06:59","Les Schtroumpfs 3D","07:10",1,["series"]],[1,"07:10","Idéfix et les Irréductibles","07:24",1,["series"]],[1,"07:24","Les puffinuuks","07:30",1,["series"]],[1,"07:30","Miraculous: Les aventures de Ladybug et Chat Noir","07:55",1,["series"]],[1,"07:55","Drôle de bocal","08:00",1,["series"]],[1,"08:00","La Pat' Patrouille: La mission de Noël","08:46",1,["series"]],[1,"08:46","Grizzy et les lemmings","08:53",1,["series"]],[1,"08:53","Les puffinuuks","09:00",1,["series"]],[1,"09:00","Le parc des merveilles","10:33",1,["series"]],[1,"10:33","Jette pas ça!","10:39",1,["series"]],[1,"10:39","Le livre des dragons","10:57",1,["series"]],[1,"10:57","Le beau chaos","11:00",1,["series"]],[1,"11:00","Hiveraganza","11:30",1,["series"]],[1,"11:30","Le monde secret du père Noël","12:00",1,["series"]],[1,"12:00","Bach et Bottine","13:44",1,["series"]],[1,"13:44","Pour Gerard","13:51",1,["series"]],[1,"13:51","Grizzy et les lemmings","14:00",1,["series"]],[1,"14:00","Les mystérieuses cités d'or","14:28",1,["series"]],[1,"14:28","Coup de génie","14:37",1,["series"]],[1,"14:37","Drôlement débrouillards","14:46",1,["series"]],[1,"14:46","Les aventures du petit pingouin","14:57",1,["series"]],[1,"14:57","Sealook: drôles de phoques","15:00",1,["series"]],[1,"15:00","Fanny","17:03",1,["series"]],[1,"17:03","Documentaire","18:01",1,["series"]],[1,"18:01","Qui a poussé Mélodie?","18:30",1,["series"]],[1,"18:30","Astérix: Le secret de la potion magique","20:04",1,["series"]],[1,"20:04","Le jeu de l'imitation","23:59",1,["series"]]]},{"id":13,"name":"Télétoon (Fr)","shows":[[0,"21:30","Rick et Morty","00:00",1,["animation","enfants"]],[1,"00:00","Robot Chicken","00:15",1,["animation","enfants"]],[1,"00:15","Psi Cops : Escouade Paranormale","00:30",1,["animation","enfants"]],[1,"00:30","Rick et Morty","01:00",1,["animation","enfants"]],[1,"01:00","Justice League: Crisis on Infinite Earths - Partie 3","03:00",1,["animation","enfants"]],[1,"03:00","L'île des défis extrêmes","03:30",1,["animation","enfants"]],[1,"03:30","Garderie Extrême","04:00",1,["animation","enfants"]],[1,"04:00","Hôtel Transylvanie: la série","05:00",1,["animation","enfants"]],[1,"05:00","Il pleut des hamburgers","06:00",1,["animation","enfants"]],[1,"06:00","Hôtel Transylvanie: la série","06:50",1,["animation","enfants"]],[1,"06:50","Il pleut des hamburgers","07:40",1,["animation","enfants"]],[1,"07:40","Mysticons","08:05",1,["animation","enfants"]],[1,"08:05","Teen Titans Go!","08:55",1,["animation","enfants"]],[1,"08:55","Ruben & Cie","09:30",1,["animation","enfants"]],[1,"09:30","Bugs Bunny Constructeurs","09:45",1,["animation","enfants"]],[1,"09:45","Batwheels","09:55",1,["animation","enfants"]],[1,"09:55","Pikwik Pack","10:20",1,["animation","enfants"]],[1,"10:20","Ruben & Cie","10:55",1,["animation","enfants"]],[1,"10:55","Bugs Bunny Constructeurs","11:10",1,["animation","enfants"]],[1,"11:10","Pikwik Pack","11:50",1,["animation","enfants"]],[1,"11:50","Batwheels","12:00",1,["animation","enfants"]],[1,"12:00","Beyblade X","12:25",1,["animation","enfants"]],[1,"12:25","Hôtel Transylvanie: la série","13:45",1,["animation","enfants"]],[1,"13:45","Scooby-Doo et Compagnie","14:10",1,["animation","enfants"]],[1,"14:10","Il pleut des hamburgers","15:00",1,["animation","enfants"]],[1,"15:00","Pokémon, les horizons","15:25",1,["animation","enfants"]],[1,"15:25","Beyblade X","15:50",1,["animation","enfants"]],[1,"15:50","Teen Titans Go!","16:40",1,["animation","enfants"]],[1,"16:40","Garderie Extrême","16:55",1,["animation","enfants"]],[1,"16:55","Looney Tunes Cartoons","17:20",1,["animation","enfants"]],[1,"17:20","Scooby-Doo et Compagnie","17:45",1,["animation","enfants"]],[1,"17:45","Teen Titans Go!","18:35",1,["animation","enfants"]],[1,"18:35","Garderie Extrême","19:00",1,["animation","enfants"]],[1,"19:00","Tom et Jerry au pays des neiges","20:45",1,["animation","enfants"]],[1,"20:45","Looney Tunes Cartoons","21:00",1,["animation","enfants"]],[1,"21:00","Robot Chicken","21:15",1,["animation","enfants"]],[1,"21:15","Psi Cops : Escouade Paranormale","23:59",1,["animation","enfants"]]]},{"id":14,"name":"RDS 1","shows":[[0,"23:00","Sports 30","00:00",1,["sports"]],[1,"00:00","Canadiens express","01:00",1,["sports"]],[1,"01:00","L'antichambre","02:00",1,["sports"]],[1,"02:00","Sports 30","09:00",1,["sports"]],[1,"09:00","Canadiens express","10:00",1,["sports"]],[1,"10:00","Tatoué rodéo","10:30",1,["sports"]],[1,"10:30","Circuit hommes forts","11:00",1,["sports"]],[1,"11:00","Chasse pêche TV","11:30",1,["sports"]],[1,"11:30","Pêche en ville","12:00",1,["sports"]],[1,"12:00","Horizon Performance","12:30",1,["sports"]],[1,"12:30","Sports 30","12:55",1,["sports"]],[1,"12:55","Football","19:30",1,["sports"]],[1,"19:30","30 images/seconde","20:00",1,["sports"]],[1,"20:00","Football","23:59",1,["sports"]]]},{"id":15,"name":"RDS 2","shows":[[0,"22:00","Sports 30","23:00",0,["sports"]],[0,"23:00","L'antichambre","00:00",1,["sports"]],[1,"00:00","Sports 30","02:00",1,["sports"]],[1,"02:00","Le 5 à 7 En rappel","09:00",1,["sports"]],[1,"09:00","Sports 30","10:00",1,["sports"]],[1,"10:00","Basketball","12:30",1,["sports"]],[1,"12:30","Canadiens express","13:30",1,["sports"]],[1,"13:30","La Reconstruction: Au coeur des Canadiens de Montréal","14:30",1,["sports"]],[1,"14:30","Hockey Le Magazine","15:00",1,["sports"]],[1,"15:00","HockeyQC","15:30",1,["sports"]],[1,"15:30","Basketball","18:00",1,["sports"]],[1,"18:00","Derrière le volant","18:30",1,["sports"]],[1,"18:30","Sports 30","19:00",1,["sports"]],[1,"19:00","PGA: Invitation Grant Thornton","21:00",1,["sports"]],[1,"21:00","Basketball","23:59",1,["sports"]]]},{"id":16,"name":"TVA Sports 1","shows":[[0,"21:30","Le Hockey LNH","23:30",0,["sports"]],[0,"23:30","L'avant-match de la LNH","00:00",1,["sports"]],[1,"00:00","Le Hockey LNH","03:00",1,["sports"]],[1,"03:00","L'avant-match de la LNH","03:30",1,["sports"]],[1,"03:30","Le Hockey LNH","09:00",1,["sports"]],[1,"09:00","L'avant-match de la LNH","09:30",1,["sports"]],[1,"09:30","Le Hockey LNH","12:00",1,["sports"]],[1,"12:00","L'académie du Guide de l'auto","12:30",1,["sports"]],[1,"12:30","L'avant-match de la LNH","13:00",1,["sports"]],[1,"13:00","Le Hockey LNH","18:00",1,["sports"]],[1,"18:00","Le guide de l'auto 2026","18:30",1,["sports"]],[1,"18:30","L'avant-match de la LNH","19:00",1,["sports"]],[1,"19:00","Le Hockey LNH","23:59",1,["sports"]]]},{"id":17,"name":"TVA Sports 2","shows":[[0,"22:00","Ultimate Tennis Showdown","02:00",1,["sports"]],[1,"02:00","Le décompte UFC","02:30",1,["sports"]],[1,"02:30","UFC en direct - Combats préliminaires","05:30",1,["sports"]],[1,"05:30","Le magazine de la WTA","06:00",1,["sports"]],[1,"06:00","Dans l'oeil du chat","06:30",1,["sports"]],[1,"06:30","Red Bull : Faire corps avec l'eau","07:00",1,["sports"]],[1,"07:00","Red Bull : 444 jours - L'histoire d'Aidan Heslop","08:00",1,["sports"]],[1,"08:00","Le magazine de la WTA","14:00",1,["sports"]],[1,"14:00","Isa, femme de sports","14:30",1,["sports"]],[1,"14:30","Ski Mag","15:00",1,["sports"]],[1,"15:00","Expédition faune","15:30",1,["sports"]],[1,"15:30","Le guide de l'auto 2026","16:00",1,["sports"]],[1,"16:00","L'académie du Guide de l'auto","16:30",1,["sports"]],[1,"16:30","50 ans de sports","17:00",1,["sports"]],[1,"17:00","Le décompte UFC","17:30",1,["sports"]],[1,"17:30","UFC en direct - Combats préliminaires","20:30",1,["sports"]],[1,"20:30","Ultimate Tennis Showdown","23:59",1,["sports"]]]}];
+const CATS=[["all", "Tous", "📺"], ["film", "Films", "🎬"], ["animation", "Animation", "🧸"], ["enfants", "Enfants", "👦"], ["series", "Séries", "📺"], ["sports", "Sports", "⚽"]];
+function stamp(day,hhmm){
+  const [h,m]=hhmm.split(":").map(Number);
+  const base=DAYS[Math.min(day,DAYS.length-1)];
+  return new Date(base.getFullYear(),base.getMonth(),base.getDate(),h,m,0,0).getTime();
+}
+channels.forEach(ch=>{
+  ch.list=ch.shows.map(sh=>{
+    let start=stamp(sh[0],sh[1]);
+    let end=stamp(sh[4],sh[3]);
+    if(end<=start) end+=86400000;
+    return {start,end,title:sh[2],tags:sh[5]||[]};
+  });
+  ch.list.sort((a,b)=>a.start-b.start);
+  delete ch.shows;
+});
+function fmtClock(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function fmtDur(ms){
+  const m=Math.max(0,Math.round(ms/60000));
+  if(m===0)return "moins d'1 min";
+  const h=Math.floor(m/60),mm=m%60;
+  if(h===0)return mm+" min";
+  return mm>0?h+" h "+String(mm).padStart(2,"0"):h+" h";
+}
+function fmtDurExact(ms){
+  const total=Math.max(0,Math.round(ms/60000));
+  const h=Math.floor(total/60),mm=total%60;
+  if(total===0)return "0 min";
+  if(h===0)return mm+" min";
+  return mm>0?h+" h "+String(mm).padStart(2,"0"):h+" h";
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+// ---- Fenêtre : vendredi 11 sept, 5 h -> 23 h ----
+const WIN_END=new Date(2026,11,12,23,0,0,0).getTime();
+function inWindow(s){
+  const now=Date.now();
+  // les données couvrent déjà la fenêtre 5 h -> 23 h vendredi (chevauchement).
+  // On garde les émissions en cours (qui peuvent avoir commencé avant 5 h) + à venir,
+  // on enlève celles déjà terminées et celles qui commencent après 23 h.
+  return s.end>now && s.start<WIN_END;
+}
+function dayLabel(ts){
+
+  const d=new Date(ts);const t=new Date();t.setHours(0,0,0,0);
+  const that=new Date(ts);that.setHours(0,0,0,0);
+  const diff=Math.round((that-t)/86400000);
+  const lab=d.toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long"});
+  if(diff===0)return "Aujourd'hui — "+lab;
+  if(diff===1)return "Demain — "+lab;
+  return lab;
+}
+const TAGMAP={f:"🎬",a:"🧸",e:"👦",s:"⚽"};
+const TCATS={film:"f",animation:"a",enfants:"e",series:"",sports:"s"};
+
+let currentCat="all"; let currentCh=0; let currentSearch="";
+const catsEl=document.getElementById("cats");
+const tabsEl=document.getElementById("tabs");
+const panesEl=document.getElementById("panes");
+const searchEl=document.getElementById("search");
+const clearEl=document.getElementById("clear");
+const resultsEl=document.getElementById("results");
+
+function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");}
+function showMatches(ch){ return currentSearch==="" || norm(ch.name).indexOf(norm(currentSearch))!==-1; }
+if(searchEl){
+  searchEl.addEventListener("input",()=>{
+    currentSearch=searchEl.value.trim();
+    clearEl.style.display=currentSearch?"block":"none";
+    applySearch();
+  });
+}
+if(clearEl){
+  clearEl.addEventListener("click",()=>{ searchEl.value=""; currentSearch=""; clearEl.style.display="none"; searchEl.focus(); applySearch(); });
+}
+function applySearch(){
+  let any=false, firstId=null;
+  document.querySelectorAll(".tab").forEach(t=>{
+    const ch=channels[parseInt(t.dataset.i,10)];
+    const show=showMatches(ch);
+    t.style.display=show?"":"none";
+    if(show){ any=true; if(firstId===null) firstId=parseInt(t.dataset.i,10); }
+  });
+  const nb=document.getElementById("nbchans");
+  if(nb) nb.textContent = currentSearch ? (any ? ("Chaines affichées : "+visibleTabsCount()) : "") : "";
+  if(any){
+    // changement de chaîne SEULEMENT si le nom de la chaîne correspond à la recherche
+    if(!showMatches(channels[currentCh])) selectCh(firstId);
+  }
+  channels.forEach(ch=>renderRows(ch));   // applique aussi la recherche aux émissions de la chaîne
+  renderResults();                         // affiche les résultats GLOBAUX (titres sur toutes les chaînes)
+  renderTick();
+}
+function visibleTabsCount(){
+  let n=0; document.querySelectorAll(".tab").forEach(t=>{ if(t.style.display!=="none")n++; }); return n;
+}
+// ----- Résultats GLOBAUX : recherche par titre sur TOUTES les chaînes -----
+function searchMatches(s){ return norm(s.title).indexOf(norm(currentSearch))!==-1; }
+
+function renderResults(){
+  let rows=[];
+  if(currentSearch!==""){
+    channels.forEach(ch=>{
+      ch.list.forEach(s=>{
+        if(!searchMatches(s)) return;
+        if(currentCat!=="all" && s.tags.indexOf(currentCat)===-1) return;
+        if(!inWindow(s)) return;      // ← fenêtre : maintenant -> 23 h
+        rows.push({ch, s});
+      });
+    });
+    rows.sort((a,b)=>a.s.start-b.s.start);
+  }
+  if(!rows.length){
+    resultsEl.classList.remove("show");
+    resultsEl.innerHTML="";
+    rowsByResult=[];
+    return;
+  }
+  resultsEl.classList.add("show");
+  let html='<div class="rtitle">🔎 Résultats pour « '+esc(currentSearch)+' » <span class="en">('+rows.length+' émission'+(rows.length>1?"s":"")+' sur toutes les chaînes)</span></div>';
+  let lastDay=null;
+  rowsByResult=[];
+  rows.forEach(r=>{
+    const s=r.s, ch=r.ch;
+    const dk=new Date(s.start).toDateString();
+    if(dk!==lastDay){ lastDay=dk; html+='<div class="daysep">'+esc(dayLabel(s.start))+'</div>'; }
+    const isF = isFam(s.tags), isFl = isFilm(s.tags);
+    html+='<div class="res-row'+(isFl?' fil':(isF?' fam':''))+'" data-st="'+s.start+'" data-en="'+s.end+'" data-ch="'+ch.id+'">'
+      +'<span class="ch">'+esc(ch.name)+'</span>'
+      +'<span class="time">'+fmtClock(s.start)+' → '+fmtClock(s.end)+'</span>'
+      +'<span class="dur">'+fmtDurExact(s.end-s.start)+'</span>'
+      +'<span class="title'+(isFl?' tfilm':(isF?' tfam':''))+'">'+tagBadges(s.tags)+esc(s.title)+'</span>'
+      +'<span class="cd"></span></div>';
+  });
+  resultsEl.innerHTML=html;
+  resultsEl.querySelectorAll(".res-row").forEach(el=>{
+    const start=parseInt(el.dataset.st,10),end=parseInt(el.dataset.en,10);
+    const cid=parseInt(el.dataset.ch,10);
+    el.addEventListener("click",()=>selectCh(cid));
+    rowsByResult.push({el,cd:el.querySelector(".cd"),start,end});
+  });
+}
+let rowsByResult=[];
+// Mise à jour du décompte des résultats (appelée par renderTick)
+function renderResultsTick(now){
+  rowsByResult.forEach(r=>{
+    const on=r.start<=now&&now<r.end, past=now>=r.end;
+    r.el.classList.toggle("active",on); r.el.classList.toggle("past",past);
+    if(on){ r.cd.textContent="se termine dans "+fmtDur(r.end-now); r.cd.className="cd soon"; }
+    else if(past){ r.cd.textContent="terminé à "+fmtClock(r.end); r.cd.className="cd done"; }
+    else { r.cd.textContent="dans "+fmtDur(r.start-now); r.cd.className="cd"; }
+  });
+}
+
+// Build category chips
+CATS.forEach(c=>{
+  const el=document.createElement("button");
+  el.className="cat"; el.dataset.c=c[0];
+  el.innerHTML="<span>"+c[2]+"</span> "+esc(c[1])+" <span class='cn'>"+countCat(c[0])+"</span>";
+  el.addEventListener("click",()=>{ currentCat=c[0]; selectCat(); });
+  catsEl.appendChild(el);
+});
+function countCat(cat){
+  if(cat==="all") return channels.length?"":"";
+  let n=0;
+  channels.forEach(ch=>{ ch.list.forEach(s=>{ if(s.tags.indexOf(cat)!==-1)n++; }); });
+  return n;
+}
+
+function shortName(n){
+  // retire la plage horaire et la ville entre parenthèses pour un libellé court
+  return n.split(" — ")[0].split(" (")[0].trim();
+}
+// Build channel tabs + panes
+channels.forEach(ch=>{
+  const t=document.createElement("button");
+  t.className="tab"; t.dataset.i=ch.id; t.textContent=shortName(ch.name);
+  t.addEventListener("click",()=>selectCh(ch.id));
+  tabsEl.appendChild(t);
+  const pane=document.createElement("div");
+  pane.className="pane"; pane.dataset.i=ch.id;
+  pane.innerHTML='<div class="channel-title">'+esc(ch.name)+'<span class="nb" id="nb-'+ch.id+'"></span><span class="stat" id="stat-'+ch.id+'"></span></div><div class="shows" id="shows-'+ch.id+'"></div>';
+  panesEl.appendChild(pane);
+});
+
+function isFam(tags){
+  // famille = film, animation, enfants
+  return tags.indexOf("film")!==-1 || tags.indexOf("animation")!==-1 || tags.indexOf("enfants")!==-1;
+}
+function isFilm(tags){ return tags.indexOf("film")!==-1; }
+function tagBadges(tags){
+  let h="";
+  tags.forEach(t=>{
+    const c=TCATS[t];
+    if(c==="" || !c) return;
+    h+='<span class="tbadge '+c+'">'+TAGMAP[c]+"</span>";
+  });
+  return h;
+}
+function filteredList(ch){
+  const now=Date.now();
+  return ch.list.filter(s=>{
+    if(currentCat!=="all" && s.tags.indexOf(currentCat)===-1) return false;
+    if(currentSearch!=="" && norm(s.title).indexOf(norm(currentSearch))===-1) return false;
+    if(!inWindow(s)) return false;       // ← fenêtre : 5 h -> 23 h
+    if(s.end<=now) return false;         // ← ENLEVER les émissions terminées
+    return true;
+  });
+}
+function renderRows(ch){
+  const now=Date.now();
+  const list=filteredList(ch);
+  // remonter l'émission EN COURS en tête (si présente)
+  let sorted=list.slice().sort((a,b)=>a.start-b.start);
+  const curIdx=sorted.findIndex(s=>s.start<=now&&now<s.end);
+  if(curIdx>0){ const cur=sorted.splice(curIdx,1)[0]; sorted.unshift(cur); }
+  const wrap=document.getElementById("shows-"+ch.id);
+  const nb=document.getElementById("nb-"+ch.id);
+  nb.textContent="("+sorted.length+(sorted.length!==ch.list.length?" / "+ch.list.length:"")+" émissions)";
+  rowsByChannel[ch.id]=[];
+  if(!sorted.length){ wrap.innerHTML='<div class="empty">'+(currentSearch?("Aucun résultat pour « "+esc(currentSearch)+" » sur cette chaîne."):"Horaire non disponible pour cette date.")+'</div>'; return; }
+  let html="", lastDay=null;
+  sorted.forEach(s=>{
+    const dk=new Date(s.start).toDateString();
+    if(dk!==lastDay){lastDay=dk;html+='<div class="daysep">'+esc(dayLabel(s.start))+'</div>';}
+    const isNow = s.start<=now&&now<s.end;
+    const isF = isFam(s.tags), isFl = isFilm(s.tags);
+    html+='<div class="show'+(isNow?' active':'')+(isFl?' fil':(isF?' fam':''))+'" data-st="'+s.start+'" data-en="'+s.end+'">'
+      +'<span class="badge">'+(isNow?'<span class="nowtag">▶ EN COURS</span>':'')+'</span>'
+      +'<span class="time">'+fmtClock(s.start)+' → '+fmtClock(s.end)+'</span>'
+      +'<span class="dur">'+fmtDurExact(s.end-s.start)+'</span>'
+      +'<span class="title'+(isFl?' tfilm':(isF?' tfam':''))+'">'+tagBadges(s.tags)+esc(s.title)+'</span>'
+      +'<span class="cd"></span></div>';
+  });
+  wrap.innerHTML=html;
+  wrap.querySelectorAll(".show").forEach(el=>{
+    const start=parseInt(el.dataset.st,10),end=parseInt(el.dataset.en,10);
+    rowsByChannel[ch.id].push({el,cd:el.querySelector(".cd"),badge:el.querySelector(".badge"),start,end});
+  });
+}
+let rowsByChannel={};
+channels.forEach(ch=>renderRows(ch));
+
+function selectCat(){
+  document.querySelectorAll(".cat").forEach(c=>c.classList.toggle("on",c.dataset.c===currentCat));
+  channels.forEach(ch=>renderRows(ch));
+  renderTick();
+}
+function selectCh(id){
+  currentCh=id;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",parseInt(t.dataset.i,10)===id));
+  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("active",parseInt(p.dataset.i,10)===id));
+  const tab=tabsEl.querySelector('[data-i="'+id+'"]');
+  if(tab&&tab.scrollIntoView)tab.scrollIntoView({inline:"center",block:"nearest"});
+}
+function renderTick(){
+  const now=Date.now();
+  const d=new Date(now);
+  if(getComputedStyle) { /* noop */ }
+  renderResultsTick(now);
+  document.getElementById("clock").textContent="🕐 "+fmtClock(now)+":"+String(d.getSeconds()).padStart(2,"0")+" — "+d.toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  let cur=null;
+  channels.forEach(ch=>{ch.list.forEach(s=>{if(!cur&&s.start<=now&&now<s.end)cur={ch,s};});});
+  document.getElementById("nowbarTxt").textContent=cur?("En cours : "+cur.ch.name+" — "+cur.s.title+" (se termine dans "+fmtDur(cur.s.end-now)+")"):"Aucune émission en cours";
+  channels.forEach(ch=>{
+    (rowsByChannel[ch.id]||[]).forEach(r=>{
+      const on=r.start<=now&&now<r.end, past=now>=r.end;
+      r.el.classList.toggle("active",on); r.el.classList.toggle("past",past);
+      if(on){ r.cd.textContent="se termine dans "+fmtDur(r.end-now); r.cd.className="cd soon"; r.badge.innerHTML='<span class="nowtag">▶ EN COURS</span>'; r.badge.className="badge on"; }
+      else if(past){ if(r.el.parentNode) r.el.parentNode.removeChild(r.el); return; }
+      else { r.cd.textContent="dans "+fmtDur(r.start-now); r.cd.className="cd"; r.badge.innerHTML="⏭ à venir"; r.badge.className="badge next"; }
+    });
+    const stat=document.getElementById("stat-"+ch.id);
+    if(stat){
+      const on=ch.list.find(s=>s.start<=now&&now<s.end);
+      const nxt=ch.list.find(s=>s.start>now);
+      if(on)stat.textContent="▶ en cours : "+on.title+" · fin dans "+fmtDur(on.end-now);
+      else if(nxt)stat.textContent="prochaine à "+fmtClock(nxt.start);
+      else stat.textContent="";
+    }
+  });
+}
+selectCat(); selectCh(channels[0].id);
+renderResults();
+renderTick(); setInterval(renderTick,1000);
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a39312552b9274e5',t:'MTc4OTA5MTk1MA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a395e29c8aa1dfaf',t:'MTc4OTEyMTQ1Mw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
