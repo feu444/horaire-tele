@@ -143,7 +143,7 @@ function fmtDurExact(ms){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 // ---- Fenêtre : vendredi 11 sept, 5 h -> 23 h ----
-const WIN_END=new Date(2026,11,14,5,0,0,0).getTime();
+const WIN_END=new Date(2026,11,15,5,0,0,0).getTime();  // 5 h le lendemain
 function inWindow(s){
   // Fenêtre : toutes les émissions à venir jusqu'à 5 h le lendemain.
   return s.start<WIN_END;
@@ -404,12 +404,5 @@ renderResults();
 renderTick(); setInterval(renderTick,1000);
 </script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a39312552b9274e5',t:'MTc4OTA5MTk1MA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a395e29c8aa1dfaf',t:'MTc4OTEyMTQ1Mw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();
-/* date affichée calculée depuis les données, jamais figée */
-(function(){
-  const el=document.getElementById("subdate");
-  if(el){
-    const d=DAYS[0];
-    el.textContent=d.toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  }
-})();
+(function(){const el=document.getElementById("subdate");if(el){const d=DAYS[0];el.textContent=d.toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}})();
 </script></body></html>
