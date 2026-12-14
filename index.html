@@ -88,7 +88,7 @@ footer{text-align:center;color:#555;font-size:.68em;margin:14px 0 30px;line-heig
 @media (max-width:520px){.cd{min-width:92px}}
 </style></head><body>
 <h1>📺 Horaire par chaîne <span style="text-transform:none;font-size:.7em;color:#bbb">+ catégories</span></h1>
-<div class="sub">Horaire <b>journée complète → 5 h du matin</b> · 18 chaînes · <b>émissions passées en grisé</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · 🎬 films d'animation des Super Écran en <span style="color:#5ec8ff">bleu</span> · <b>dimanche 13 décembre 2026</b> · à jour le 13 déc, 07 h 30 (Québec)</div>
+<div class="sub">Horaire <b>à venir → 5 h du matin</b> · 18 chaînes · <b>émissions terminées masquées</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · 🎬 films d'animation des Super Écran en <span style="color:#5ec8ff">bleu</span> · <b>dimanche 13 décembre 2026</b> · à jour le 13 déc, 07 h 30 (Québec)</div>
 <div id="clock"></div>
 <div id="nowbar">🕐 <b id="nowbarTxt">…</b></div>
 
@@ -145,8 +145,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 // ---- Fenêtre : vendredi 11 sept, 5 h -> 23 h ----
 const WIN_END=new Date(2026,11,14,5,0,0,0).getTime();
 function inWindow(s){
-  // Journée complète : toutes les émissions du jour, y compris celles déjà
-  // terminées (grisées) et jusqu'à 5 h le lendemain.
+  // Fenêtre : toutes les émissions à venir jusqu'à 5 h le lendemain.
   return s.start<WIN_END;
 }
 function dayLabel(ts){
@@ -320,7 +319,8 @@ function filteredList(ch){
   return ch.list.filter(s=>{
     if(currentCat!=="all" && s.tags.indexOf(currentCat)===-1) return false;
     if(currentSearch!=="" && norm(s.title).indexOf(norm(currentSearch))===-1) return false;
-    if(!inWindow(s)) return false;       // ← journée du jour, jusqu'à 5 h
+    if(!inWindow(s)) return false;       // ← jusqu'à 5 h le lendemain
+    if(s.end<=now) return false;         // ← émissions terminées masquées
     return true;
   });
 }
@@ -371,6 +371,10 @@ function selectCh(id){
 function renderTick(){
   const now=Date.now();
   const d=new Date(now);
+  if(!window.__lastRebuild || now-window.__lastRebuild>60000){
+    window.__lastRebuild=now;
+    channels.forEach(function(ch){ try{ renderRows(ch); }catch(e){} });
+  }
   if(getComputedStyle) { /* noop */ }
   renderResultsTick(now);
   document.getElementById("clock").textContent="🕐 "+fmtClock(now)+":"+String(d.getSeconds()).padStart(2,"0")+" — "+d.toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
