@@ -96,7 +96,7 @@ footer{text-align:center;color:#555;font-size:.68em;margin:14px 0 30px;line-heig
 @media (max-width:520px){.cd{min-width:92px}}
 </style></head><body>
 <h1>📺 Horaire par chaîne <span style="text-transform:none;font-size:.7em;color:#bbb">+ catégories</span></h1>
-<div class="sub">Horaire <b>à venir → <span id="endhint">23:59</span></b> · 18 chaînes · <b>émissions terminées masquées</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · 🎬 films d'animation en <span style="color:#5ec8ff">bleu</span>, toutes chaînes · <b id="subdate">mardi 15 décembre 2026</b> · heure du Québec</div>
+<div class="sub">Horaire <b>à venir → <span id="endhint">23:59</span></b> · 18 chaînes · <b>journée complète, matin inclus</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · 🎬 films d'animation en <span style="color:#5ec8ff">bleu</span>, toutes chaînes · <b id="subdate">mardi 15 décembre 2026</b> · heure du Québec</div>
 <div id="clock"></div>
 <div id="nowbar">🕐 <b id="nowbarTxt">…</b></div>
 
@@ -170,7 +170,7 @@ function dayLabel(ts){
 const TAGMAP={f:"🎬",a:"🧸",e:"👦",s:"⚽"};
 const TCATS={film:"f",animation:"a",enfants:"e",series:"",sports:"s"};
 
-let currentCat="all"; let currentCh=0; let currentSearch=""; let showPast=false;
+let currentCat="all"; let currentCh=0; let currentSearch=""; let showPast=true;
 const catsEl=document.getElementById("cats");
 const tabsEl=document.getElementById("tabs");
 const panesEl=document.getElementById("panes");
@@ -368,6 +368,8 @@ channels.forEach(ch=>renderRows(ch));
 
 const pastBtn=document.getElementById("pastbtn");
 if(pastBtn){
+  pastBtn.classList.add("on");
+  pastBtn.textContent="Masquer les émissions terminées";
   pastBtn.addEventListener("click",()=>{
     showPast=!showPast;
     pastBtn.classList.toggle("on",showPast);
