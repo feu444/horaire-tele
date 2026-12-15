@@ -93,7 +93,7 @@ footer{text-align:center;color:#555;font-size:.68em;margin:14px 0 30px;line-heig
 @media (max-width:520px){.cd{min-width:92px}}
 </style></head><body>
 <h1>📺 Horaire par chaîne <span style="text-transform:none;font-size:.7em;color:#bbb">+ catégories</span></h1>
-<div class="sub">Horaire <b>à venir → <span id="endhint">23:59</span></b> · 18 chaînes · <b>émissions terminées masquées</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · 🎬 films d'animation des Super Écran en <span style="color:#5ec8ff">bleu</span> · <b id="subdate">mardi 15 décembre 2026</b> · heure du Québec</div>
+<div class="sub">Horaire <b>à venir → <span id="endhint">23:59</span></b> · 18 chaînes · <b>émissions terminées masquées</b> · 🎬 films en <span style="color:#d8a6ff">mauve</span> · anim/enfants en vert · 🎬 films d'animation en <span style="color:#5ec8ff">bleu</span>, toutes chaînes · <b id="subdate">mardi 15 décembre 2026</b> · heure du Québec</div>
 <div id="clock"></div>
 <div id="nowbar">🕐 <b id="nowbarTxt">…</b></div>
 
@@ -310,7 +310,7 @@ function isAnimFilm(tags,title){
   if(tags.indexOf("animation")!==-1) return true;
   return false;
 }
-function isBlueFilm(ch,tags,title){ return /super\s*écran/i.test(ch.name) && isAnimFilm(tags,title); }
+function isBlueFilm(ch,tags,title){ return isFilm(tags) && isAnimFilm(tags,title); }
 function tagBadges(tags){
   let h="";
   tags.forEach(t=>{
