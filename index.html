@@ -403,7 +403,9 @@ function renderTick(){
   renderResultsTick(now);
   document.getElementById("clock").textContent="🕐 "+fmtClock(now)+":"+String(d.getSeconds()).padStart(2,"0")+" — "+d.toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   let cur=null;
-  channels.forEach(ch=>{ch.list.forEach(s=>{if(!cur&&s.start<=now&&now<s.end)cur={ch,s};});});
+  const selCh=channels[currentCh];
+  if(selCh){ const sc=selCh.list.find(s=>s.start<=now&&now<s.end); if(sc) cur={ch:selCh,s:sc}; }
+  if(!cur){ channels.forEach(ch=>{ch.list.forEach(s=>{if(!cur&&s.start<=now&&now<s.end)cur={ch,s};});}); }
   document.getElementById("nowbarTxt").textContent=cur?("En cours : "+cur.ch.name+" — "+cur.s.title+" (se termine dans "+fmtDur(cur.s.end-now)+")"):"Aucune émission en cours";
   channels.forEach(ch=>{
     (rowsByChannel[ch.id]||[]).forEach(r=>{
