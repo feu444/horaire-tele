@@ -417,7 +417,7 @@ function renderTick(){
       const on=r.start<=now&&now<r.end, past=now>=r.end;
       r.el.classList.toggle("active",on); r.el.classList.toggle("past",past);
       if(on){ r.cd.textContent="se termine dans "+fmtDur(r.end-now); r.cd.className="cd soon"; r.badge.innerHTML='<span class="nowtag">▶ EN COURS</span>'; r.badge.className="badge on"; }
-      else if(past){ if(r.el.parentNode) r.el.parentNode.removeChild(r.el); return; }
+      else if(past){ if(!showPast){ if(r.el.parentNode) r.el.parentNode.removeChild(r.el); return; } r.cd.textContent="terminée"; r.cd.className="cd"; r.badge.innerHTML="terminée"; r.badge.className="badge"; }
       else { r.cd.textContent="dans "+fmtDur(r.start-now); r.cd.className="cd"; r.badge.innerHTML="⏭ à venir"; r.badge.className="badge next"; }
     });
       const onair=document.getElementById("onair-"+ch.id);
